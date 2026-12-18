@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      background-color: #0B192C;
+      color: #F8FAFC;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .rink-card {
+      background: #112240;
+      border: 2px solid #38BDF8;
+      border-radius: 14px;
+      padding: 20px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    h2 {
+      margin: 0 0 8px 0;
+      font-size: 1.25rem;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #38BDF8;
+    }
+    p {
+      margin: 0 0 16px 0;
+      font-size: 0.95rem;
+      color: #CBD5E1;
+    }
+    #webcam-container {
+      width: 260px;
+      height: 260px;
+      margin: 0 auto 16px auto;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 3px solid #1E293B;
+      background: #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #webcam-container canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .progress-wrap {
+      width: 100%;
+      background: #020617;
+      border-radius: 999px;
+      height: 14px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1px solid #334155;
+    }
+    #progress-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #0284C7, #38BDF8);
+      transition: width 0.1s linear;
+    }
+    #status {
+      font-weight: 600;
+      font-size: 0.95rem;
+      min-height: 24px;
+      color: #E2E8F0;
+    }
+    button {
+      background: #38BDF8;
+      color: #0B192C;
+      border: none;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 8px;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="rink-card">
+    <h2>🏒 Roster ID Scanner</h2>
+    <p>Aim your camera and hold steady.</p>
+    <div id="webcam-container">
+      <span id="placeholder-text" style="color:#64748B;font-size:0.85rem;">Camera Offline</span>
+    </div>
+    <div class="progress-wrap">
+      <div id="progress-bar"></div>
+    </div>
+    <div id="status">Tap below to activate scanner</div>
+    <button id="start-btn" onclick="init()">Start Scanner</button>
+  </div>
+
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+
+  <script>
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/_r5XM7GTx/";
+    const TARGET_CLASS = "Dylan Gunther";
+
+    // PASTE YOUR PUBLISHED https://google.com... SUBPAGE URL BELOW:
+    const NEXT_PAGE_URL = "PASTE_PUBLISHED_VIEW_URL_HERE";
+
+    let model, webcam, maxPredictions;
+    let holdFrames = 0;
+    const REQUIRED_FRAMES = 25;
+    const CONFIDENCE_THRESHOLD = 0.90;
+    let unlocked = false;
+
+    async function init() {
+      const btn = document.getElementById("start-btn");
+      const status = document.getElementById("status");
+      btn.disabled = true;
+      status.innerText = "Loading roster database...";
+
+      try {
+        model = await tmImage.load(MODEL_URL + "model.json", MODEL_URL + "metadata.json");
+        maxPredictions = model.getTotalClasses();
+
+        webcam = new tmImage.Webcam(260, 260, false);
+        try {
+          await webcam.setup({ facingMode: "environment" });
+        } catch (camErr) {
+          await webcam.setup();
+        }
+        await webcam.play();
+
+        if (webcam.webcam) {
+          webcam.webcam.setAttribute("playsinline", true);
+        }
+
+        document.getElementById("webcam-container").innerHTML = "";
+        document.getElementById("webcam-container").appendChild(webcam.canvas);
+        btn.style.display = "none";
+        status.innerText = "Scanning... center target.";
+        window.requestAnimationFrame(loop);
+      } catch (err) {
+        status.innerText = "Camera blocked: " + (err.message || "Check browser permissions.");
+        btn.disabled = false;
+      }
+    }
+
+    async function loop() {
+      if (unlocked) return;
+      webcam.update();
+      await predict();
+      window.requestAnimationFrame(loop);
+    }
+
+    async function predict() {
+      const prediction = await model.predict(webcam.canvas);
+      let targetProb = 0;
+
+      for (let i = 0; i < maxPredictions; i++) {
+        if (prediction[i].className === TARGET_CLASS) {
+          targetProb = prediction[i].probability;
+        }
+      }
+
+      const bar = document.getElementById("progress-bar");
+      const status = document.getElementById("status");
+
+      if (targetProb >= CONFIDENCE_THRESHOLD) {
+        holdFrames++;
+        const pct = Math.min(100, Math.round((holdFrames / REQUIRED_FRAMES) * 100));
+        bar.style.width = pct + "%";
+        status.innerText = "Match detected! Hold steady... " + pct + "%";
+
+        if (holdFrames >= REQUIRED_FRAMES) {
+          unlocked = true;
+          status.innerText = "🚨 MATCH CONFIRMED! Unlocking...";
+          window.top.location.href = NEXT_PAGE_URL;
+        }
+      } else {
+        holdFrames = Math.max(0, holdFrames - 2);
+        const pct = Math.round((holdFrames / REQUIRED_FRAMES) * 100);
+        bar.style.width = pct + "%";
+        if (holdFrames === 0) {
+          status.innerText = "Scanning... center target.";
+        }
+      }
+    }
+  </script>
+</body>
+</html>
