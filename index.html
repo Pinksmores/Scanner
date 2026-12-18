@@ -106,15 +106,15 @@
     <button id="start-btn" onclick="init()">Start Scanner</button>
   </div>
 
-<script src="https://jsdelivr.net"></script>
-<script src="https://jsdelivr.net"></script>
+  <script src="https://cdn.jsdelivr.net"></script>
+  <script src="https://cdn.jsdelivr.net"></script>
 
   <script>
     const MODEL_URL = "https://teachablemachine.withgoogle.com/models/_r5XM7GTx/";
     const TARGET_CLASS = "Dylan Gunther";
 
     // PASTE YOUR PUBLISHED https://google.com... SUBPAGE URL BELOW:
-    const NEXT_PAGE_URL = "https://sites.google.com/view/hockey-mystery/home";
+    const NEXT_PAGE_URL = "https://sites.google.com/view/hockey-mystery/locker-room";
 
     let model, webcam, maxPredictions;
     let holdFrames = 0;
@@ -138,11 +138,14 @@
         } catch (camErr) {
           await webcam.setup();
         }
-        await webcam.play();
 
         if (webcam.webcam) {
-          webcam.webcam.setAttribute("playsinline", true);
+          webcam.webcam.setAttribute("playsinline", "true");
+          webcam.webcam.setAttribute("muted", "true");
+          webcam.webcam.muted = true;
         }
+
+        await webcam.play();
 
         document.getElementById("webcam-container").innerHTML = "";
         document.getElementById("webcam-container").appendChild(webcam.canvas);
