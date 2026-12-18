@@ -110,14 +110,14 @@
   <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
 
   <script>
-    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/_r5XM7GTx/";
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/ysHJjhW7W/";
     const TARGET_CLASS = "Dylan Gunther";
     const NEXT_PAGE_URL = "https://sites.google.com/view/hockey-mystery/locker-room";
 
     let model, webcam, maxPredictions;
     let holdFrames = 0;
     const REQUIRED_FRAMES = 25;
-    const CONFIDENCE_THRESHOLD = 0.90;
+    const CONFIDENCE_THRESHOLD = 0.98;
     let unlocked = false;
 
     async function init() {
